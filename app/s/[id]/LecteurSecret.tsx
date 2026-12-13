@@ -11,13 +11,14 @@ type Etat =
   | { etape: "lu"; texte: string }
   | { etape: "erreur"; titre: string; message: string };
 
-export default function LecteurSecret({ id }: { id: string }) {
+export default function LecteurSecret() {
   const [etat, setEtat] = useState<Etat>({ etape: "attente" });
   const [copie, setCopie] = useState(false);
 
   async function reveler() {
+    const id = window.location.pathname.split("/").filter(Boolean).pop() ?? "";
     const cle = window.location.hash.slice(1);
-    if (!cle) {
+    if (!id || !cle) {
       setEtat({
         etape: "erreur",
         titre: "Lien incomplet",

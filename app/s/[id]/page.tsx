@@ -9,9 +9,7 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-export default async function PageSecret({ params }: PageProps<"/s/[id]">) {
-  const { id } = await params;
-
+export default function PageSecret() {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
       <div aria-hidden className="grille pointer-events-none absolute inset-0" />
@@ -28,7 +26,7 @@ export default async function PageSecret({ params }: PageProps<"/s/[id]">) {
       </header>
 
       <main className="relative mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 pb-24">
-        <LecteurSecret id={id} />
+        <LecteurSecret />
       </main>
     </div>
   );
