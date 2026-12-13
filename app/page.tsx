@@ -1,3 +1,5 @@
+import EnTete from "./components/EnTete";
+import PiedDePage from "./components/PiedDePage";
 import SecretForm from "./components/SecretForm";
 import { IconeCadenas, IconeFlamme, IconeLien } from "./components/icones";
 
@@ -28,22 +30,7 @@ export default function Accueil() {
         className="grille pointer-events-none absolute inset-0"
       />
 
-      <header className="sticky top-0 z-40 w-full border-b border-white/5 bg-[#07080c]/70 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-linear-to-br from-emerald-400 to-teal-600 shadow-lg shadow-emerald-500/20">
-              <IconeCadenas className="h-5 w-5 text-white" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-white">
-              Secret
-            </span>
-          </div>
-          <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-300 sm:inline-flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400" />
-            Chiffrement de bout en bout
-          </span>
-        </div>
-      </header>
+      <EnTete />
 
       <main className="relative mx-auto w-full max-w-5xl flex-1 px-6 pb-20 pt-8 sm:pt-16">
         <section className="apparition mx-auto max-w-2xl text-center">
@@ -92,9 +79,7 @@ export default function Accueil() {
         </section>
       </main>
 
-      <footer className="relative border-t border-white/5 py-6 text-center text-xs text-zinc-600">
-        Secret · Aucun secret n’est stocké en clair
-      </footer>
+      <PiedDePage />
     </div>
   );
 }
