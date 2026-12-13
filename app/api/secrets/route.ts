@@ -1,10 +1,16 @@
 import { DUREES } from "@/lib/durees";
+import { limiteDepassee, reponseTropDeRequetes } from "@/lib/limite";
 import { supabaseServeur } from "@/lib/supabase-serveur";
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
+const VERIF = /^[A-Za-z0-9_-]{43}$/;
 const TAILLE_MAX = 60_000;
 
 export async function POST(request: Request) {
+  if (await limiteDepassee(request, "creer")) {
+    return reponseTropDeRequetes("creer");
+  }
+
   let corps: unknown;
   try {
     corps = await request.json();
@@ -12,7 +18,7 @@ export async function POST(request: Request) {
     return Response.json({ erreur: "Requête invalide" }, { status: 400 });
   }
 
-  const { donnees, iv, duree } = (corps ?? {}) as Record<string, unknown>;
+  const { donnees, iv, duree, verif } = (corps ?? {}) as Record<string, unknown>;
   const regle = DUREES.find((d) => d.valeur === duree);
 
   if (
@@ -23,7 +29,8 @@ export async function POST(request: Request) {
     donnees.length > TAILLE_MAX ||
     iv.length !== 16 ||
     !BASE64URL.test(donnees) ||
-    !BASE64URL.test(iv)
+    !BASE64URL.test(iv) ||
+    (verif != null && (typeof verif !== "string" || !VERIF.test(verif)))
   ) {
     return Response.json({ erreur: "Données invalides" }, { status: 400 });
   }
@@ -32,6 +39,7 @@ export async function POST(request: Request) {
     p_donnees: donnees,
     p_iv: iv,
     p_duree: regle.intervalle,
+    p_verif: verif ?? null,
   });
 
   if (error || typeof data !== "string") {

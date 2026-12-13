@@ -19,9 +19,11 @@ type Resultat = {
   lien: string;
   chiffre: SecretChiffre;
   duree: Duree;
+  avecMdp: boolean;
 };
 
 const LIMITE = 10_000;
+const MDP_MIN = 6;
 
 export default function SecretForm() {
   const [secret, setSecret] = useState("");
@@ -29,27 +31,41 @@ export default function SecretForm() {
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [resultat, setResultat] = useState<Resultat | null>(null);
+  const [protege, setProtege] = useState(false);
+  const [motDePasse, setMotDePasse] = useState("");
+  const [voirMdp, setVoirMdp] = useState(false);
   const vide = secret.trim().length === 0;
+  const mdpTropCourt = protege && motDePasse.length < MDP_MIN;
 
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
-    if (vide || enCours) return;
+    if (vide || mdpTropCourt || enCours) return;
     setEnCours(true);
     setErreur(null);
     try {
-      const { chiffre, cle } = await chiffrer(secret);
+      const { chiffre, fragment, verif } = await chiffrer(
+        secret,
+        protege ? motDePasse : "",
+      );
 
       const reponse = await fetch("/api/secrets", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...chiffre, duree }),
+        body: JSON.stringify({ ...chiffre, duree, verif }),
       });
+      if (reponse.status === 429) {
+        setErreur(
+          "Vous avez créé beaucoup de secrets d’un coup. Patientez quelques minutes.",
+        );
+        return;
+      }
       if (!reponse.ok) throw new Error("serveur");
       const { id } = (await reponse.json()) as { id: string };
 
-      const lien = `${window.location.origin}/s/${id}#${cle}`;
-      setResultat({ lien, chiffre, duree });
+      const lien = `${window.location.origin}/s/${id}#${fragment}`;
+      setResultat({ lien, chiffre, duree, avecMdp: protege });
       setSecret("");
+      setMotDePasse("");
     } catch {
       setErreur(
         "Impossible de créer le lien. Vérifiez votre connexion et réessayez.",
@@ -119,9 +135,60 @@ export default function SecretForm() {
           </div>
         </fieldset>
 
+        <div className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3">
+          <label className="flex cursor-pointer items-center justify-between gap-3">
+            <span>
+              <span className="block text-sm font-medium text-zinc-300">
+                Protéger par un mot de passe
+              </span>
+              <span className="block text-xs text-zinc-500">
+                Optionnel · double protection si le lien est intercepté
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={protege}
+              onChange={(e) => setProtege(e.target.checked)}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden
+              className="relative h-6 w-11 shrink-0 rounded-full bg-white/10 transition peer-checked:bg-emerald-400 peer-focus-visible:ring-4 peer-focus-visible:ring-emerald-400/20 after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"
+            />
+          </label>
+
+          {protege && (
+            <div className="apparition mt-3">
+              <div className="relative">
+                <input
+                  type={voirMdp ? "text" : "password"}
+                  value={motDePasse}
+                  onChange={(e) => setMotDePasse(e.target.value)}
+                  placeholder={`Au moins ${MDP_MIN} caractères`}
+                  autoComplete="new-password"
+                  spellCheck={false}
+                  aria-label="Mot de passe du secret"
+                  className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-4 pr-20 font-mono text-sm text-zinc-100 outline-none transition placeholder:font-sans placeholder:text-zinc-600 focus:border-emerald-400/50 focus:ring-4 focus:ring-emerald-400/10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVoirMdp((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-2.5 py-1.5 text-xs text-zinc-400 transition hover:bg-white/5 hover:text-zinc-200"
+                >
+                  {voirMdp ? "Masquer" : "Afficher"}
+                </button>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-amber-200/70">
+                Donnez ce mot de passe par un autre moyen (appel, en personne),
+                jamais dans le même message que le lien.
+              </p>
+            </div>
+          )}
+        </div>
+
         <button
           type="submit"
-          disabled={vide || enCours}
+          disabled={vide || mdpTropCourt || enCours}
           className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-emerald-400 to-teal-500 px-5 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
         >
           {enCours ? (
@@ -156,7 +223,11 @@ function EcranResultat({
 }) {
   const [notif, setNotif] = useState<string | null>(null);
   const libelleDuree = DUREES.find((d) => d.valeur === resultat.duree)?.label;
-  const message = construireMessage(resultat.lien, resultat.chiffre.donnees);
+  const message = construireMessage(
+    resultat.lien,
+    resultat.chiffre.donnees,
+    resultat.avecMdp,
+  );
   const liens = liensPartage(resultat.lien, message);
 
   function afficherNotif(texte: string) {
@@ -200,6 +271,7 @@ function EcranResultat({
             <p className="font-semibold text-white">Votre message est prêt</p>
             <p className="text-sm text-zinc-400">
               Lisible une seule fois · expire dans {libelleDuree}
+              {resultat.avecMdp && " · 🔑 mot de passe"}
             </p>
           </div>
         </div>
@@ -216,6 +288,12 @@ function EcranResultat({
             👉 Cliquez d’abord sur ce lien pour le déchiffrer.
             <br />
             ⚠️ Il ne pourra être lu qu’une seule fois.
+            {resultat.avecMdp && (
+              <>
+                <br />
+                🔑 Un mot de passe vous sera demandé.
+              </>
+            )}
           </p>
           <p className="mt-1 break-all text-xs text-sky-300 underline decoration-sky-300/30">
             {resultat.lien}

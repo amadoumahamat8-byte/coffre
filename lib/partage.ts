@@ -4,7 +4,11 @@ export function apercuBrouille(donnees: string, taille = 60): string {
   return blocs.join(" ") + (donnees.length > taille ? " …" : "");
 }
 
-export function construireMessage(lien: string, donnees: string): string {
+export function construireMessage(
+  lien: string,
+  donnees: string,
+  avecMdp = false,
+): string {
   return [
     "🔒 Message chiffré avec Coffre",
     "",
@@ -12,6 +16,7 @@ export function construireMessage(lien: string, donnees: string): string {
     "",
     "👉 Cliquez d’abord sur ce lien pour le déchiffrer.",
     "⚠️ Il ne pourra être lu qu’une seule fois.",
+    ...(avecMdp ? ["🔑 Un mot de passe vous sera demandé."] : []),
     lien,
   ].join("\n");
 }

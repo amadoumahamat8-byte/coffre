@@ -2,44 +2,114 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { dechiffrer, type SecretChiffre } from "@/lib/chiffrement";
+import {
+  analyserFragment,
+  dechiffrer,
+  ouvrir,
+  type SecretChiffre,
+} from "@/lib/chiffrement";
 import { IconeBouclier, IconeCadenas, IconeFlamme } from "@/app/components/icones";
 
 type Etat =
   | { etape: "attente" }
-  | { etape: "chargement" }
+  | { etape: "motdepasse"; alerte: string | null }
+  | { etape: "chargement"; texte: string }
   | { etape: "lu"; texte: string }
-  | { etape: "erreur"; titre: string; message: string };
+  | { etape: "erreur"; titre: string; message: string; detruit: boolean };
+
+const BOUTON =
+  "mx-auto mt-7 flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-emerald-400 to-teal-500 px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+
+function Spinner() {
+  return (
+    <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
+  );
+}
 
 export default function LecteurSecret() {
   const [etat, setEtat] = useState<Etat>({ etape: "attente" });
+  const [motDePasse, setMotDePasse] = useState("");
   const [copie, setCopie] = useState(false);
 
-  async function reveler() {
+  function lireAdresse() {
     const id = window.location.pathname.split("/").filter(Boolean).pop() ?? "";
-    const cle = window.location.hash.slice(1);
-    if (!id || !cle) {
-      setEtat({
-        etape: "erreur",
-        titre: "Lien incomplet",
-        message:
-          "La clé de déchiffrement manque. Demandez à l’expéditeur de vous renvoyer le lien en entier.",
-      });
-      return;
-    }
+    const fragment = window.location.hash.slice(1);
+    return { id, fragment, analyse: analyserFragment(fragment) };
+  }
 
-    setEtat({ etape: "chargement" });
+  function lienIncomplet() {
+    setEtat({
+      etape: "erreur",
+      titre: "Lien incomplet",
+      message:
+        "La clé de déchiffrement manque ou est abîmée. Demandez à l’expéditeur de vous renvoyer le lien en entier.",
+      detruit: false,
+    });
+  }
+
+  function commencer() {
+    const { id, analyse } = lireAdresse();
+    if (!id || !analyse) return lienIncomplet();
+    if (analyse.protege) return setEtat({ etape: "motdepasse", alerte: null });
+    void recuperer("");
+  }
+
+  async function recuperer(mdp: string) {
+    const { id, fragment, analyse } = lireAdresse();
+    if (!id || !analyse) return lienIncomplet();
+
+    setEtat({
+      etape: "chargement",
+      texte: mdp ? "Vérification du mot de passe…" : "Déchiffrement…",
+    });
+
     try {
+      const { cle, verif } = await ouvrir(fragment, mdp);
       const reponse = await fetch(`/api/secrets/${encodeURIComponent(id)}`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ verif }),
         cache: "no-store",
       });
+
+      if (reponse.status === 401) {
+        const { essaisRestants } = (await reponse.json()) as {
+          essaisRestants: number;
+        };
+        setMotDePasse("");
+        setEtat({
+          etape: "motdepasse",
+          alerte: `Mot de passe incorrect. ${essaisRestants} essai${essaisRestants > 1 ? "s" : ""} restant${essaisRestants > 1 ? "s" : ""} avant destruction.`,
+        });
+        return;
+      }
+      if (reponse.status === 410) {
+        setEtat({
+          etape: "erreur",
+          titre: "Secret détruit",
+          message:
+            "Trop de mauvais mots de passe : par sécurité, le secret a été effacé définitivement.",
+          detruit: true,
+        });
+        return;
+      }
       if (reponse.status === 404) {
         setEtat({
           etape: "erreur",
           titre: "Ce secret n’existe plus",
           message:
             "Il a déjà été lu, ou il a expiré. Pour votre sécurité, un secret ne peut être ouvert qu’une seule fois.",
+          detruit: true,
+        });
+        return;
+      }
+      if (reponse.status === 429) {
+        setEtat({
+          etape: "erreur",
+          titre: "Trop de tentatives",
+          message:
+            "Patientez quelques minutes puis rechargez la page. Le secret n’a pas été ouvert.",
+          detruit: false,
         });
         return;
       }
@@ -49,6 +119,7 @@ export default function LecteurSecret() {
       const texte = await dechiffrer(chiffre, cle);
 
       history.replaceState(null, "", window.location.pathname);
+      setMotDePasse("");
       setEtat({ etape: "lu", texte });
     } catch {
       setEtat({
@@ -56,6 +127,7 @@ export default function LecteurSecret() {
         titre: "Impossible de déchiffrer",
         message:
           "Le lien est peut-être incorrect ou abîmé. Le secret a été détruit par sécurité.",
+        detruit: true,
       });
     }
   }
@@ -78,23 +150,65 @@ export default function LecteurSecret() {
               Quelqu’un vous a envoyé un secret
             </h1>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
-              Il ne pourra être affiché <strong className="text-zinc-200">qu’une seule fois</strong>.
+              Il ne pourra être affiché{" "}
+              <strong className="text-zinc-200">qu’une seule fois</strong>.
               Assurez-vous d’être prêt à le noter avant de l’ouvrir.
             </p>
             <button
               type="button"
-              onClick={reveler}
+              onClick={commencer}
               disabled={etat.etape === "chargement"}
-              className="mx-auto mt-7 flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-emerald-400 to-teal-500 px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+              className={BOUTON}
             >
               {etat.etape === "chargement" ? (
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-zinc-950/30 border-t-zinc-950" />
+                <Spinner />
               ) : (
                 <IconeBouclier className="h-4 w-4" />
               )}
-              {etat.etape === "chargement" ? "Déchiffrement…" : "Afficher le secret"}
+              {etat.etape === "chargement" ? etat.texte : "Afficher le secret"}
             </button>
           </div>
+        )}
+
+        {etat.etape === "motdepasse" && (
+          <form
+            className="text-center"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (motDePasse) void recuperer(motDePasse);
+            }}
+          >
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/10 text-amber-300">
+              <IconeCadenas className="h-7 w-7" />
+            </span>
+            <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white">
+              Ce secret est protégé
+            </h1>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-zinc-400">
+              Entrez le mot de passe que l’expéditeur vous a donné.
+              Après 5 erreurs, le secret est détruit.
+            </p>
+            <input
+              type="password"
+              value={motDePasse}
+              onChange={(e) => setMotDePasse(e.target.value)}
+              autoComplete="off"
+              autoFocus
+              spellCheck={false}
+              aria-label="Mot de passe"
+              placeholder="Mot de passe"
+              className="mx-auto mt-6 block w-full max-w-sm rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-center font-mono text-sm text-zinc-100 outline-none transition placeholder:font-sans placeholder:text-zinc-600 focus:border-emerald-400/50 focus:ring-4 focus:ring-emerald-400/10"
+            />
+            {etat.alerte && (
+              <p role="alert" className="mt-3 text-sm text-red-400">
+                {etat.alerte}
+              </p>
+            )}
+            <button type="submit" disabled={!motDePasse} className={BOUTON}>
+              <IconeBouclier className="h-4 w-4" />
+              Déchiffrer
+            </button>
+          </form>
         )}
 
         {etat.etape === "lu" && (
@@ -128,7 +242,13 @@ export default function LecteurSecret() {
 
         {etat.etape === "erreur" && (
           <div className="text-center">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-red-400/10 text-red-300">
+            <span
+              className={`mx-auto grid h-14 w-14 place-items-center rounded-2xl ${
+                etat.detruit
+                  ? "bg-red-400/10 text-red-300"
+                  : "bg-amber-400/10 text-amber-300"
+              }`}
+            >
               <IconeFlamme className="h-7 w-7" />
             </span>
             <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white">
