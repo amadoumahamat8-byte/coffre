@@ -30,7 +30,7 @@ export default function Accueil() {
             <IconeCadenas className="h-5 w-5 text-white" />
           </span>
           <span className="text-lg font-semibold tracking-tight text-white">
-            Coffre
+            Secret
           </span>
         </div>
         <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-300 sm:inline-flex">
@@ -87,7 +87,7 @@ export default function Accueil() {
       </main>
 
       <footer className="relative border-t border-white/5 py-6 text-center text-xs text-zinc-600">
-        Coffre · Aucun secret n’est stocké en clair
+        Secret · Aucun secret n’est stocké en clair
       </footer>
     </div>
   );

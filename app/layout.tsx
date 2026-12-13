@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Coffre · Partagez un secret qui s’autodétruit",
+  title: "Secret · Partagez un secret qui s’autodétruit",
   description:
     "Chiffré dans votre navigateur, lisible une seule fois, puis effacé pour toujours.",
 };

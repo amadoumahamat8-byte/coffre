@@ -10,7 +10,7 @@ export function construireMessage(
   avecMdp = false,
 ): string {
   return [
-    "🔒 Message chiffré avec Coffre",
+    "🔒 Message chiffré avec Secret",
     "",
     apercuBrouille(donnees),
     "",

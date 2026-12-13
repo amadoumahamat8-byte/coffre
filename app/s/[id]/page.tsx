@@ -4,7 +4,7 @@ import { IconeCadenas } from "@/app/components/icones";
 import LecteurSecret from "./LecteurSecret";
 
 export const metadata: Metadata = {
-  title: "Coffre · Un secret vous attend",
+  title: "Secret · Un secret vous attend",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -20,7 +20,7 @@ export default function PageSecret() {
             <IconeCadenas className="h-5 w-5 text-white" />
           </span>
           <span className="text-lg font-semibold tracking-tight text-white">
-            Coffre
+            Secret
           </span>
         </Link>
       </header>

@@ -280,7 +280,7 @@ function EcranResultat({
           Ce que votre destinataire recevra
         </p>
         <div className="mt-2 rounded-2xl rounded-tl-md border border-white/10 bg-linear-to-br from-emerald-950/60 to-zinc-900/60 p-4 text-sm leading-relaxed">
-          <p className="font-medium text-zinc-200">🔒 Message chiffré avec Coffre</p>
+          <p className="font-medium text-zinc-200">🔒 Message chiffré avec Secret</p>
           <p className="mt-2 break-all font-mono text-xs tracking-wide text-zinc-500">
             {apercuBrouille(resultat.chiffre.donnees)}
           </p>
