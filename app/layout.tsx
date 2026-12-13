@@ -17,6 +17,13 @@ export const metadata: Metadata = {
   title: "Secret · Partagez un secret qui s’autodétruit",
   description:
     "Chiffré dans votre navigateur, lisible une seule fois, puis effacé pour toujours.",
+  applicationName: "Secret",
+  appleWebApp: {
+    capable: true,
+    title: "Secret",
+    statusBarStyle: "black",
+  },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

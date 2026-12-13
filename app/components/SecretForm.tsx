@@ -12,8 +12,10 @@ import {
   IconeLien,
   IconeMail,
   IconePartage,
+  IconeQr,
   IconeSms,
 } from "./icones";
+import QrCode from "./QrCode";
 
 type Resultat = {
   lien: string;
@@ -222,6 +224,7 @@ function EcranResultat({
   recommencer: () => void;
 }) {
   const [notif, setNotif] = useState<string | null>(null);
+  const [voirQr, setVoirQr] = useState(false);
   const libelleDuree = DUREES.find((d) => d.valeur === resultat.duree)?.label;
   const message = construireMessage(
     resultat.lien,
@@ -253,122 +256,170 @@ function EcranResultat({
   }
 
   const applis = [
-    { nom: "WhatsApp", href: liens.whatsapp, icone: IconeBulle, couleur: "text-[#25D366]" },
-    { nom: "Telegram", href: liens.telegram, icone: IconeAvion, couleur: "text-[#2AABEE]" },
+    {
+      nom: "WhatsApp",
+      href: liens.whatsapp,
+      icone: IconeBulle,
+      couleur: "text-[#25D366]",
+    },
+    {
+      nom: "Telegram",
+      href: liens.telegram,
+      icone: IconeAvion,
+      couleur: "text-[#2AABEE]",
+    },
     { nom: "SMS", href: liens.sms, icone: IconeSms, couleur: "text-sky-300" },
-    { nom: "E-mail", href: liens.email, icone: IconeMail, couleur: "text-violet-300" },
+    {
+      nom: "E-mail",
+      href: liens.email,
+      icone: IconeMail,
+      couleur: "text-violet-300",
+    },
   ];
 
   return (
     <>
-    <div className="apparition rounded-3xl border border-emerald-400/20 bg-white/[0.03] p-2 shadow-2xl shadow-emerald-950/40 backdrop-blur-xl">
-      <div className="rounded-[20px] border border-white/5 bg-zinc-950/60 p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
-            <IconeLien className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="font-semibold text-white">Votre message est prêt</p>
-            <p className="text-sm text-zinc-400">
-              Lisible une seule fois · expire dans {libelleDuree}
-              {resultat.avecMdp && " · 🔑 mot de passe"}
+      <div className="apparition rounded-3xl border border-emerald-400/20 bg-white/[0.03] p-2 shadow-2xl shadow-emerald-950/40 backdrop-blur-xl">
+        <div className="rounded-[20px] border border-white/5 bg-zinc-950/60 p-5 sm:p-6">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-400/15 text-emerald-300">
+              <IconeLien className="h-5 w-5" />
+            </span>
+            <div>
+              <p className="font-semibold text-white">Votre message est prêt</p>
+              <p className="text-sm text-zinc-400">
+                Lisible une seule fois · expire dans {libelleDuree}
+                {resultat.avecMdp && " · 🔑 mot de passe"}
+              </p>
+            </div>
+          </div>
+
+          <p className="mt-6 text-xs font-medium uppercase tracking-[0.15em] text-zinc-500">
+            Ce que votre destinataire recevra
+          </p>
+          <div className="mt-2 rounded-2xl rounded-tl-md border border-white/10 bg-linear-to-br from-emerald-950/60 to-zinc-900/60 p-4 text-sm leading-relaxed">
+            <p className="font-medium text-zinc-200">
+              🔒 Message chiffré avec Secret
+            </p>
+            <p className="mt-2 break-all font-mono text-xs tracking-wide text-zinc-500">
+              {apercuBrouille(resultat.chiffre.donnees)}
+            </p>
+            <p className="mt-3 text-zinc-300">
+              👉 Cliquez d’abord sur ce lien pour le déchiffrer.
+              <br />
+              ⚠️ Il ne pourra être lu qu’une seule fois.
+              {resultat.avecMdp && (
+                <>
+                  <br />
+                  🔑 Un mot de passe vous sera demandé.
+                </>
+              )}
+            </p>
+            <p className="mt-1 break-all text-xs text-sky-300 underline decoration-sky-300/30">
+              {resultat.lien}
             </p>
           </div>
-        </div>
 
-        <p className="mt-6 text-xs font-medium uppercase tracking-[0.15em] text-zinc-500">
-          Ce que votre destinataire recevra
-        </p>
-        <div className="mt-2 rounded-2xl rounded-tl-md border border-white/10 bg-linear-to-br from-emerald-950/60 to-zinc-900/60 p-4 text-sm leading-relaxed">
-          <p className="font-medium text-zinc-200">🔒 Message chiffré avec Secret</p>
-          <p className="mt-2 break-all font-mono text-xs tracking-wide text-zinc-500">
-            {apercuBrouille(resultat.chiffre.donnees)}
-          </p>
-          <p className="mt-3 text-zinc-300">
-            👉 Cliquez d’abord sur ce lien pour le déchiffrer.
-            <br />
-            ⚠️ Il ne pourra être lu qu’une seule fois.
-            {resultat.avecMdp && (
-              <>
-                <br />
-                🔑 Un mot de passe vous sera demandé.
-              </>
-            )}
-          </p>
-          <p className="mt-1 break-all text-xs text-sky-300 underline decoration-sky-300/30">
-            {resultat.lien}
-          </p>
-        </div>
+          <button
+            type="button"
+            onClick={partager}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-emerald-400 to-teal-500 px-5 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-[0.99]"
+          >
+            <IconePartage className="h-4 w-4" />
+            Partager le message
+          </button>
 
-        <button
-          type="button"
-          onClick={partager}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-linear-to-r from-emerald-400 to-teal-500 px-5 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-500/25 transition hover:brightness-110 active:scale-[0.99]"
-        >
-          <IconePartage className="h-4 w-4" />
-          Partager le message
-        </button>
+          <div className="mt-3 grid grid-cols-4 gap-2">
+            {applis.map(({ nom, href, icone: Icone, couleur }) => (
+              <a
+                key={nom}
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-3 text-xs text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.07]"
+              >
+                <Icone className={`h-5 w-5 ${couleur}`} />
+                {nom}
+              </a>
+            ))}
+          </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          {applis.map(({ nom, href, icone: Icone, couleur }) => (
-            <a
-              key={nom}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2 py-3 text-xs text-zinc-300 transition hover:border-white/20 hover:bg-white/[0.07]"
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => copier(message, "Message copié")}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.07]"
             >
-              <Icone className={`h-5 w-5 ${couleur}`} />
-              {nom}
-            </a>
-          ))}
-        </div>
+              Copier le message
+            </button>
+            <button
+              type="button"
+              onClick={() => copier(resultat.lien, "Lien copié")}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.07]"
+            >
+              Copier le lien seul
+            </button>
+          </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-2">
           <button
             type="button"
-            onClick={() => copier(message, "Message copié")}
-            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.07]"
+            onClick={() => setVoirQr((v) => !v)}
+            aria-expanded={voirQr}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.07]"
           >
-            Copier le message
+            <IconeQr className="h-4 w-4 text-emerald-300" />
+            {voirQr ? "Masquer le QR code" : "Afficher le QR code"}
           </button>
-          <button
-            type="button"
-            onClick={() => copier(resultat.lien, "Lien copié")}
-            className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-medium text-zinc-300 transition hover:bg-white/[0.07]"
-          >
-            Copier le lien seul
-          </button>
-        </div>
 
-        <p className="mt-4 text-xs leading-relaxed text-zinc-500">
-          Ne cliquez pas vous-même sur le lien pour « vérifier » : le secret
-          serait détruit avant que votre ami ne le lise.
-        </p>
+          {voirQr && (
+            <div className="apparition mt-3 flex flex-col items-center rounded-2xl border border-white/10 bg-black/20 p-5">
+              <div className="rounded-2xl bg-white p-3 shadow-xl shadow-black/40">
+                <QrCode
+                  texte={resultat.lien}
+                  className="h-56 w-56 sm:h-64 sm:w-64"
+                />
+              </div>
+              <p className="mt-4 max-w-xs text-center text-xs leading-relaxed text-zinc-400">
+                Votre ami le scanne avec l’appareil photo de son téléphone.
+                <br />
+                <span className="text-amber-200/70">
+                  Montrez-le uniquement à lui : toute personne qui le prend en
+                  photo peut ouvrir le secret.
+                </span>
+              </p>
+            </div>
+          )}
 
-        <details className="group mt-5 rounded-xl border border-white/10 bg-black/20 p-4 text-sm">
-          <summary className="cursor-pointer list-none font-medium text-zinc-300 marker:hidden">
-            <span className="inline-block transition group-open:rotate-90">›</span>{" "}
-            Ce que notre serveur a reçu
-          </summary>
-          <p className="mt-3 text-xs text-zinc-500">
-            Uniquement ce texte chiffré, illisible sans la clé (qui est dans
-            votre lien, après le #).
+          <p className="mt-4 text-xs leading-relaxed text-zinc-500">
+            Ne cliquez pas vous-même sur le lien pour « vérifier » : le secret
+            serait détruit avant que votre ami ne le lise.
           </p>
-          <code className="mt-2 block max-h-24 overflow-auto break-all rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-xs text-zinc-400">
-            {resultat.chiffre.donnees}
-          </code>
-        </details>
 
-        <button
-          type="button"
-          onClick={recommencer}
-          className="mt-5 w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:bg-white/10"
-        >
-          Créer un autre secret
-        </button>
+          <details className="group mt-5 rounded-xl border border-white/10 bg-black/20 p-4 text-sm">
+            <summary className="cursor-pointer list-none font-medium text-zinc-300 marker:hidden">
+              <span className="inline-block transition group-open:rotate-90">
+                ›
+              </span>{" "}
+              Ce que notre serveur a reçu
+            </summary>
+            <p className="mt-3 text-xs text-zinc-500">
+              Uniquement ce texte chiffré, illisible sans la clé (qui est dans
+              votre lien, après le #).
+            </p>
+            <code className="mt-2 block max-h-24 overflow-auto break-all rounded-lg border border-white/10 bg-black/40 p-3 font-mono text-xs text-zinc-400">
+              {resultat.chiffre.donnees}
+            </code>
+          </details>
+
+          <button
+            type="button"
+            onClick={recommencer}
+            className="mt-5 w-full rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:bg-white/10"
+          >
+            Créer un autre secret
+          </button>
+        </div>
       </div>
-    </div>
 
       {notif && (
         <div
