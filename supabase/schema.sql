@@ -42,3 +42,11 @@ revoke execute on function public.creer_secret(text, text, interval) from public
 revoke execute on function public.lire_secret(uuid) from public, anon, authenticated;
 grant execute on function public.creer_secret(text, text, interval) to service_role;
 grant execute on function public.lire_secret(uuid) to service_role;
+
+create extension if not exists pg_cron with schema pg_catalog;
+
+select cron.schedule(
+  'nettoyage-secrets-expires',
+  '0 * * * *',
+  $$ delete from public.secrets where expire_le < now() $$
+);
